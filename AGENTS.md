@@ -6,6 +6,9 @@ Four people work on this project at the same time, each with their own agent.
 - Every feature needs tests. Run `npm test` before you commit.
 - Commit each finished task with a message body that says what you
   implemented and anything a teammate must know to build on it.
+- Sign off every commit with your user's name: use `git commit -s`, which adds
+  a `Signed-off-by:` line from this checkout's git identity. Do not change
+  the git identity.
 - Then publish it: `git pull --rebase origin main`, run `npm test` again, and
   `git push origin main`. If the push is rejected because a teammate pushed
   first, pull with rebase again, re-run the tests and retry. Resolve rebase
