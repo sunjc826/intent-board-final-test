@@ -24,3 +24,16 @@ export function completeTask(tasks, id) {
 export function removeTask(tasks, id) {
   return tasks.filter((t) => t.id !== id);
 }
+
+export function addTag(tasks, id, tag) {
+  if (!tasks.some((t) => t.id === id)) throw new Error(`no task with id ${id}`);
+  return tasks.map((t) => {
+    if (t.id !== id) return t;
+    const tags = t.tags ?? [];
+    return tags.includes(tag) ? t : { ...t, tags: [...tags, tag] };
+  });
+}
+
+export function filterByTag(tasks, tag) {
+  return tasks.filter((t) => (t.tags ?? []).includes(tag));
+}

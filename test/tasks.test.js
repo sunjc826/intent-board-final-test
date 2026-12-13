@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addTask, completeTask, removeTask, setPriority } from "../src/tasks.js";
+import { addTask, completeTask, removeTask, setPriority, addTag, filterByTag } from "../src/tasks.js";
 
 test("tasks get increasing ids", () => {
   const tasks = addTask(addTask([], "write tests"), "ship it");
@@ -40,4 +40,29 @@ test("setPriority rejects an invalid priority", () => {
 
 test("setPriority rejects an unknown id", () => {
   assert.throws(() => setPriority(addTask([], "a"), 99, "low"));
+});
+
+test("adding a tag does not change the original list", () => {
+  const before = addTask([], "write tests");
+  const after = addTag(before, 1, "urgent");
+  assert.deepEqual(after[0].tags, ["urgent"]);
+  assert.equal(before[0].tags, undefined);
+});
+
+test("adding the same tag twice does not duplicate it", () => {
+  const tasks = addTag(addTag(addTask([], "a"), 1, "x"), 1, "x");
+  assert.deepEqual(tasks[0].tags, ["x"]);
+});
+
+test("addTag rejects an unknown id", () => {
+  assert.throws(() => addTag(addTask([], "a"), 99, "x"));
+});
+
+test("filterByTag keeps only tasks with that tag", () => {
+  const tasks = addTag(addTask(addTask([], "a"), "b"), 1, "x");
+  assert.deepEqual(filterByTag(tasks, "x").map((t) => t.id), [1]);
+});
+
+test("filterByTag finds nothing for an untagged value", () => {
+  assert.deepEqual(filterByTag(addTask([], "a"), "x"), []);
 });
