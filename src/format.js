@@ -9,3 +9,7 @@ export function formatList(tasks) {
   if (tasks.length === 0) return "No tasks.";
   return tasks.map(formatTask).join("\n");
 }
+
+export function formatStats({ open, done }) {
+  return `${open} open, ${done} done`;
+}

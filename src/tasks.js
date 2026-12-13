@@ -43,3 +43,8 @@ export function addTag(tasks, id, tag) {
 export function filterByTag(tasks, tag) {
   return tasks.filter((t) => (t.tags ?? []).includes(tag));
 }
+
+export function taskStats(tasks) {
+  const done = tasks.filter((t) => t.done).length;
+  return { open: tasks.length - done, done };
+}

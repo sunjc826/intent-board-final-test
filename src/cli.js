@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Usage: node src/cli.js add "title" | done <id> | remove <id> | list
+// Usage: node src/cli.js add "title" | done <id> | remove <id> | list | stats
 // Tasks are kept in tasks.json in the current directory.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { addTask, completeTask, removeTask } from "./tasks.js";
-import { formatList } from "./format.js";
+import { addTask, completeTask, removeTask, taskStats } from "./tasks.js";
+import { formatList, formatStats } from "./format.js";
 
 const FILE = "tasks.json";
 const load = () => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : []);
@@ -27,8 +27,11 @@ switch (command) {
     break;
   case "list":
     break;
+  case "stats":
+    console.log(formatStats(taskStats(tasks)));
+    process.exit(0);
   default:
-    console.error('usage: cli.js add "title" | done <id> | remove <id> | list');
+    console.error('usage: cli.js add "title" | done <id> | remove <id> | list | stats');
     process.exit(1);
 }
 console.log(formatList(tasks));

@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addTask, completeTask, removeTask, setPriority, addTag, filterByTag } from "../src/tasks.js";
+import {
+  addTask,
+  completeTask,
+  removeTask,
+  setPriority,
+  addTag,
+  filterByTag,
+  taskStats,
+} from "../src/tasks.js";
 
 test("tasks get increasing ids", () => {
   const tasks = addTask(addTask([], "write tests"), "ship it");
@@ -79,4 +87,13 @@ test("a task has no due date by default", () => {
 
 test("a malformed due date is rejected", () => {
   assert.throws(() => addTask([], "ship it", "01/05/2026"));
+});
+
+test("stats count open and done tasks", () => {
+  const tasks = completeTask(addTask(addTask([], "a"), "b"), 1);
+  assert.deepEqual(taskStats(tasks), { open: 1, done: 1 });
+});
+
+test("stats on an empty list", () => {
+  assert.deepEqual(taskStats([]), { open: 0, done: 0 });
 });
