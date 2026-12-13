@@ -37,14 +37,15 @@ test("removing a task", () => {
 });
 
 test("reopening a task does not change the original list", () => {
-  const before = completeTask(addTask([], "write tests"), 1);
-  const after = reopenTask(before, 1);
+  const added = addTask([], "write tests");
+  const before = completeTask(added, added[0].id);
+  const after = reopenTask(before, added[0].id);
   assert.equal(after[0].done, false);
   assert.equal(before[0].done, true);
 });
 
 test("reopenTask rejects an unknown id", () => {
-  assert.throws(() => reopenTask(addTask([], "a"), 99));
+  assert.throws(() => reopenTask(addTask([], "a"), "no-such-id"));
 });
 
 test("a new task defaults to medium priority", () => {
@@ -164,12 +165,12 @@ test("sortByDue does not change the original list", () => {
 
 test("searchByTitle finds tasks whose title contains the word", () => {
   const tasks = addTask(addTask([], "write tests"), "ship it");
-  assert.deepEqual(searchByTitle(tasks, "test").map((t) => t.id), [1]);
+  assert.deepEqual(searchByTitle(tasks, "test").map((t) => t.id), [tasks[0].id]);
 });
 
 test("searchByTitle ignores case", () => {
   const tasks = addTask([], "Write Tests");
-  assert.deepEqual(searchByTitle(tasks, "WRITE").map((t) => t.id), [1]);
+  assert.deepEqual(searchByTitle(tasks, "WRITE").map((t) => t.id), [tasks[0].id]);
 });
 
 test("searchByTitle finds nothing for an unmatched word", () => {

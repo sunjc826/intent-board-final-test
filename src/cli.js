@@ -22,7 +22,7 @@ switch (command) {
     save(tasks);
     break;
   case "reopen":
-    tasks = reopenTask(tasks, Number(args[0]));
+    tasks = reopenTask(tasks, args[0]);
     save(tasks);
     break;
   case "remove":
