@@ -1,7 +1,8 @@
 // Turning tasks into text for the terminal.
 
 export function formatTask(task) {
-  return `${task.done ? "[x]" : "[ ]"} ${task.id}. ${task.title}`;
+  const due = task.due ? ` (due ${task.due})` : "";
+  return `${task.done ? "[x]" : "[ ]"} ${task.id}. ${task.title}${due}`;
 }
 
 export function formatList(tasks) {

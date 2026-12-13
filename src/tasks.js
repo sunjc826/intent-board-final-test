@@ -1,13 +1,19 @@
-// Core task functions. A task list is an array of { id, title, done, priority }.
+// Core task functions. A task list is an array of { id, title, done, priority, due? }.
 // Every function returns a new array and never changes its input.
 
 const PRIORITIES = ["low", "medium", "high"];
+const DUE_DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 
-export function addTask(tasks, title) {
+export function addTask(tasks, title, due) {
   const text = String(title).trim();
   if (!text) throw new Error("a task needs a title");
+  if (due !== undefined && !DUE_DATE_FORMAT.test(due)) {
+    throw new Error("a due date must be in YYYY-MM-DD format");
+  }
   const id = tasks.reduce((max, t) => Math.max(max, t.id), 0) + 1;
-  return [...tasks, { id, title: text, done: false, priority: "medium" }];
+  const task = { id, title: text, done: false, priority: "medium" };
+  if (due !== undefined) task.due = due;
+  return [...tasks, task];
 }
 
 export function setPriority(tasks, id, priority) {

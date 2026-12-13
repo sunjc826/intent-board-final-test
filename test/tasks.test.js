@@ -66,3 +66,17 @@ test("filterByTag keeps only tasks with that tag", () => {
 test("filterByTag finds nothing for an untagged value", () => {
   assert.deepEqual(filterByTag(addTask([], "a"), "x"), []);
 });
+
+test("a task can have a due date", () => {
+  const tasks = addTask([], "ship it", "2026-01-05");
+  assert.equal(tasks[0].due, "2026-01-05");
+});
+
+test("a task has no due date by default", () => {
+  const tasks = addTask([], "ship it");
+  assert.equal("due" in tasks[0], false);
+});
+
+test("a malformed due date is rejected", () => {
+  assert.throws(() => addTask([], "ship it", "01/05/2026"));
+});
