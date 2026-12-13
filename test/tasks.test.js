@@ -9,6 +9,7 @@ import {
   filterByTag,
   taskStats,
   overdue,
+  sortByDue,
 } from "../src/tasks.js";
 
 test("tasks get increasing ids", () => {
@@ -117,4 +118,24 @@ test("overdue excludes tasks with no due date", () => {
 test("overdue excludes tasks due today or later", () => {
   const tasks = addTask([], "due today", "2026-03-01");
   assert.deepEqual(overdue(tasks, "2026-03-01"), []);
+});
+
+test("sortByDue orders tasks by due date", () => {
+  let tasks = addTask([], "a", "2026-03-01");
+  tasks = addTask(tasks, "b", "2026-01-01");
+  tasks = addTask(tasks, "c", "2026-02-01");
+  assert.deepEqual(sortByDue(tasks).map((t) => t.title), ["b", "c", "a"]);
+});
+
+test("sortByDue puts tasks with no due date last", () => {
+  let tasks = addTask([], "no due date");
+  tasks = addTask(tasks, "has due date", "2026-01-01");
+  assert.deepEqual(sortByDue(tasks).map((t) => t.title), ["has due date", "no due date"]);
+});
+
+test("sortByDue does not change the original list", () => {
+  let tasks = addTask([], "a", "2026-03-01");
+  tasks = addTask(tasks, "b", "2026-01-01");
+  sortByDue(tasks);
+  assert.deepEqual(tasks.map((t) => t.title), ["a", "b"]);
 });

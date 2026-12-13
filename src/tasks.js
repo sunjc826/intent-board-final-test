@@ -52,3 +52,12 @@ export function taskStats(tasks) {
 export function overdue(tasks, today) {
   return tasks.filter((t) => !t.done && t.due !== undefined && t.due < today);
 }
+
+export function sortByDue(tasks) {
+  return [...tasks].sort((a, b) => {
+    if (a.due === undefined && b.due === undefined) return 0;
+    if (a.due === undefined) return 1;
+    if (b.due === undefined) return -1;
+    return a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
+  });
+}
