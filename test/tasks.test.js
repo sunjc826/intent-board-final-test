@@ -14,9 +14,10 @@ import {
   searchByTitle,
 } from "../src/tasks.js";
 
-test("tasks get increasing ids", () => {
+test("tasks get unique, short string ids", () => {
   const tasks = addTask(addTask([], "write tests"), "ship it");
-  assert.deepEqual(tasks.map((t) => t.id), [1, 2]);
+  for (const t of tasks) assert.match(t.id, /^t-[0-9a-f]{4}$/);
+  assert.notEqual(tasks[0].id, tasks[1].id);
 });
 
 test("a blank title is rejected", () => {
@@ -25,13 +26,14 @@ test("a blank title is rejected", () => {
 
 test("completing a task does not change the original list", () => {
   const before = addTask([], "write tests");
-  const after = completeTask(before, 1);
+  const after = completeTask(before, before[0].id);
   assert.equal(after[0].done, true);
   assert.equal(before[0].done, false);
 });
 
 test("removing a task", () => {
-  assert.deepEqual(removeTask(addTask([], "a"), 1), []);
+  const tasks = addTask([], "a");
+  assert.deepEqual(removeTask(tasks, tasks[0].id), []);
 });
 
 test("reopening a task does not change the original list", () => {
@@ -52,38 +54,43 @@ test("a new task defaults to medium priority", () => {
 
 test("setPriority changes a task's priority without touching the original list", () => {
   const before = addTask([], "write tests");
-  const after = setPriority(before, 1, "high");
+  const after = setPriority(before, before[0].id, "high");
   assert.equal(after[0].priority, "high");
   assert.equal(before[0].priority, "medium");
 });
 
 test("setPriority rejects an invalid priority", () => {
-  assert.throws(() => setPriority(addTask([], "a"), 1, "urgent"));
+  const tasks = addTask([], "a");
+  assert.throws(() => setPriority(tasks, tasks[0].id, "urgent"));
 });
 
 test("setPriority rejects an unknown id", () => {
-  assert.throws(() => setPriority(addTask([], "a"), 99, "low"));
+  assert.throws(() => setPriority(addTask([], "a"), "no-such-id", "low"));
 });
 
 test("adding a tag does not change the original list", () => {
   const before = addTask([], "write tests");
-  const after = addTag(before, 1, "urgent");
+  const after = addTag(before, before[0].id, "urgent");
   assert.deepEqual(after[0].tags, ["urgent"]);
   assert.equal(before[0].tags, undefined);
 });
 
 test("adding the same tag twice does not duplicate it", () => {
-  const tasks = addTag(addTag(addTask([], "a"), 1, "x"), 1, "x");
+  const base = addTask([], "a");
+  const id = base[0].id;
+  const tasks = addTag(addTag(base, id, "x"), id, "x");
   assert.deepEqual(tasks[0].tags, ["x"]);
 });
 
 test("addTag rejects an unknown id", () => {
-  assert.throws(() => addTag(addTask([], "a"), 99, "x"));
+  assert.throws(() => addTag(addTask([], "a"), "no-such-id", "x"));
 });
 
 test("filterByTag keeps only tasks with that tag", () => {
-  const tasks = addTag(addTask(addTask([], "a"), "b"), 1, "x");
-  assert.deepEqual(filterByTag(tasks, "x").map((t) => t.id), [1]);
+  let tasks = addTask(addTask([], "a"), "b");
+  const firstId = tasks[0].id;
+  tasks = addTag(tasks, firstId, "x");
+  assert.deepEqual(filterByTag(tasks, "x").map((t) => t.id), [firstId]);
 });
 
 test("filterByTag finds nothing for an untagged value", () => {
@@ -105,7 +112,8 @@ test("a malformed due date is rejected", () => {
 });
 
 test("stats count open and done tasks", () => {
-  const tasks = completeTask(addTask(addTask([], "a"), "b"), 1);
+  const before = addTask(addTask([], "a"), "b");
+  const tasks = completeTask(before, before[0].id);
   assert.deepEqual(taskStats(tasks), { open: 1, done: 1 });
 });
 
@@ -115,11 +123,12 @@ test("stats on an empty list", () => {
 
 test("overdue finds open tasks whose due date has passed", () => {
   const tasks = addTask(addTask([], "late", "2026-01-01"), "later", "2026-06-01");
-  assert.deepEqual(overdue(tasks, "2026-03-01").map((t) => t.id), [1]);
+  assert.deepEqual(overdue(tasks, "2026-03-01").map((t) => t.id), [tasks[0].id]);
 });
 
 test("overdue excludes done tasks even if their due date has passed", () => {
-  const tasks = completeTask(addTask([], "late", "2026-01-01"), 1);
+  const before = addTask([], "late", "2026-01-01");
+  const tasks = completeTask(before, before[0].id);
   assert.deepEqual(overdue(tasks, "2026-03-01"), []);
 });
 

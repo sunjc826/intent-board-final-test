@@ -1,8 +1,18 @@
 // Core task functions. A task list is an array of { id, title, done, priority, due? }.
+// `id` is a short random string like "t-4f2a", not a counter, so ids stay
+// unique when two people add tasks offline and later merge their lists.
 // Every function returns a new array and never changes its input.
 
 const PRIORITIES = ["low", "medium", "high"];
 const DUE_DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+
+function randomId(tasks) {
+  let id;
+  do {
+    id = `t-${Math.random().toString(16).slice(2, 6)}`;
+  } while (tasks.some((t) => t.id === id));
+  return id;
+}
 
 export function addTask(tasks, title, due) {
   const text = String(title).trim();
@@ -10,8 +20,7 @@ export function addTask(tasks, title, due) {
   if (due !== undefined && !DUE_DATE_FORMAT.test(due)) {
     throw new Error("a due date must be in YYYY-MM-DD format");
   }
-  const id = tasks.reduce((max, t) => Math.max(max, t.id), 0) + 1;
-  const task = { id, title: text, done: false, priority: "medium" };
+  const task = { id: randomId(tasks), title: text, done: false, priority: "medium" };
   if (due !== undefined) task.due = due;
   return [...tasks, task];
 }

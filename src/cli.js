@@ -18,7 +18,7 @@ switch (command) {
     save(tasks);
     break;
   case "done":
-    tasks = completeTask(tasks, Number(args[0]));
+    tasks = completeTask(tasks, args[0]);
     save(tasks);
     break;
   case "reopen":
@@ -26,7 +26,7 @@ switch (command) {
     save(tasks);
     break;
   case "remove":
-    tasks = removeTask(tasks, Number(args[0]));
+    tasks = removeTask(tasks, args[0]);
     save(tasks);
     break;
   case "list":
