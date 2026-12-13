@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   addTask,
   completeTask,
+  reopenTask,
   removeTask,
   setPriority,
   addTag,
@@ -31,6 +32,17 @@ test("completing a task does not change the original list", () => {
 
 test("removing a task", () => {
   assert.deepEqual(removeTask(addTask([], "a"), 1), []);
+});
+
+test("reopening a task does not change the original list", () => {
+  const before = completeTask(addTask([], "write tests"), 1);
+  const after = reopenTask(before, 1);
+  assert.equal(after[0].done, false);
+  assert.equal(before[0].done, true);
+});
+
+test("reopenTask rejects an unknown id", () => {
+  assert.throws(() => reopenTask(addTask([], "a"), 99));
 });
 
 test("a new task defaults to medium priority", () => {

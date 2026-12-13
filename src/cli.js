@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Usage: node src/cli.js add "title" | done <id> | remove <id> | list | stats | export [file] | search <word>
+// Usage: node src/cli.js add "title" | done <id> | reopen <id> | remove <id> | list | stats | export [file] | search <word>
 // Tasks are kept in tasks.json in the current directory.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { addTask, completeTask, removeTask, taskStats, searchByTitle } from "./tasks.js";
+import { addTask, completeTask, reopenTask, removeTask, taskStats, searchByTitle } from "./tasks.js";
 import { formatList, formatStats, toCsv } from "./format.js";
 
 const FILE = "tasks.json";
@@ -19,6 +19,10 @@ switch (command) {
     break;
   case "done":
     tasks = completeTask(tasks, Number(args[0]));
+    save(tasks);
+    break;
+  case "reopen":
+    tasks = reopenTask(tasks, Number(args[0]));
     save(tasks);
     break;
   case "remove":
@@ -41,7 +45,7 @@ switch (command) {
     break;
   default:
     console.error(
-      'usage: cli.js add "title" | done <id> | remove <id> | list | stats | export [file] | search <word>'
+      'usage: cli.js add "title" | done <id> | reopen <id> | remove <id> | list | stats | export [file] | search <word>'
     );
     process.exit(1);
 }

@@ -27,6 +27,11 @@ export function completeTask(tasks, id) {
   return tasks.map((t) => (t.id === id ? { ...t, done: true } : t));
 }
 
+export function reopenTask(tasks, id) {
+  if (!tasks.some((t) => t.id === id)) throw new Error(`no task with id ${id}`);
+  return tasks.map((t) => (t.id === id ? { ...t, done: false } : t));
+}
+
 export function removeTask(tasks, id) {
   return tasks.filter((t) => t.id !== id);
 }
