@@ -10,6 +10,7 @@ import {
   taskStats,
   overdue,
   sortByDue,
+  searchByTitle,
 } from "../src/tasks.js";
 
 test("tasks get increasing ids", () => {
@@ -138,4 +139,18 @@ test("sortByDue does not change the original list", () => {
   tasks = addTask(tasks, "b", "2026-01-01");
   sortByDue(tasks);
   assert.deepEqual(tasks.map((t) => t.title), ["a", "b"]);
+});
+
+test("searchByTitle finds tasks whose title contains the word", () => {
+  const tasks = addTask(addTask([], "write tests"), "ship it");
+  assert.deepEqual(searchByTitle(tasks, "test").map((t) => t.id), [1]);
+});
+
+test("searchByTitle ignores case", () => {
+  const tasks = addTask([], "Write Tests");
+  assert.deepEqual(searchByTitle(tasks, "WRITE").map((t) => t.id), [1]);
+});
+
+test("searchByTitle finds nothing for an unmatched word", () => {
+  assert.deepEqual(searchByTitle(addTask([], "a"), "zzz"), []);
 });

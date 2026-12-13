@@ -53,6 +53,11 @@ export function overdue(tasks, today) {
   return tasks.filter((t) => !t.done && t.due !== undefined && t.due < today);
 }
 
+export function searchByTitle(tasks, word) {
+  const needle = word.toLowerCase();
+  return tasks.filter((t) => t.title.toLowerCase().includes(needle));
+}
+
 export function sortByDue(tasks) {
   return [...tasks].sort((a, b) => {
     if (a.due === undefined && b.due === undefined) return 0;
