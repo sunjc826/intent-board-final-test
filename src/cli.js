@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Usage: node src/cli.js add "title" | done <id> | remove <id> | list
+// Tasks are kept in tasks.json in the current directory.
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { addTask, completeTask, removeTask } from "./tasks.js";
+import { formatList } from "./format.js";
+
+const FILE = "tasks.json";
+const load = () => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : []);
+const save = (tasks) => writeFileSync(FILE, JSON.stringify(tasks, null, 2) + "\n");
+
+const [command, ...args] = process.argv.slice(2);
+let tasks = load();
+
+switch (command) {
+  case "add":
+    tasks = addTask(tasks, args.join(" "));
+    save(tasks);
+    break;
+  case "done":
+    tasks = completeTask(tasks, Number(args[0]));
+    save(tasks);
+    break;
+  case "remove":
+    tasks = removeTask(tasks, Number(args[0]));
+    save(tasks);
+    break;
+  case "list":
+    break;
+  default:
+    console.error('usage: cli.js add "title" | done <id> | remove <id> | list');
+    process.exit(1);
+}
+console.log(formatList(tasks));

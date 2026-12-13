@@ -1,0 +1,6 @@
+{
+  "name": "intent-board-final-test",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
