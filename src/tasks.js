@@ -25,6 +25,14 @@ export function addTask(tasks, title, due) {
   return [...tasks, task];
 }
 
+export function addSubtask(tasks, parentId, title) {
+  if (!tasks.some((t) => t.id === parentId)) throw new Error(`no task with id ${parentId}`);
+  const text = String(title).trim();
+  if (!text) throw new Error("a task needs a title");
+  const task = { id: randomId(tasks), title: text, done: false, priority: "medium", parentId };
+  return [...tasks, task];
+}
+
 export function setPriority(tasks, id, priority) {
   if (!PRIORITIES.includes(priority)) throw new Error(`invalid priority: ${priority}`);
   if (!tasks.some((t) => t.id === id)) throw new Error(`no task with id ${id}`);

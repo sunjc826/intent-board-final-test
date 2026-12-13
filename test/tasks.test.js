@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   addTask,
+  addSubtask,
   completeTask,
   reopenTask,
   removeTask,
@@ -175,4 +176,29 @@ test("searchByTitle ignores case", () => {
 
 test("searchByTitle finds nothing for an unmatched word", () => {
   assert.deepEqual(searchByTitle(addTask([], "a"), "zzz"), []);
+});
+
+test("addSubtask gets its own id and points at its parent", () => {
+  const parent = addTask([], "write tests");
+  const parentId = parent[0].id;
+  const tasks = addSubtask(parent, parentId, "write unit tests");
+  const subtask = tasks[1];
+  assert.match(subtask.id, /^t-[0-9a-f]{4}$/);
+  assert.notEqual(subtask.id, parentId);
+  assert.equal(subtask.parentId, parentId);
+});
+
+test("addSubtask does not change the original list", () => {
+  const parent = addTask([], "write tests");
+  addSubtask(parent, parent[0].id, "write unit tests");
+  assert.equal(parent.length, 1);
+});
+
+test("addSubtask rejects an unknown parent id", () => {
+  assert.throws(() => addSubtask(addTask([], "a"), "no-such-id", "sub"));
+});
+
+test("addSubtask rejects a blank title", () => {
+  const parent = addTask([], "write tests");
+  assert.throws(() => addSubtask(parent, parent[0].id, "   "));
 });
