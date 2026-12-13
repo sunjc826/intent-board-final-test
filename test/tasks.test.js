@@ -8,6 +8,7 @@ import {
   addTag,
   filterByTag,
   taskStats,
+  overdue,
 } from "../src/tasks.js";
 
 test("tasks get increasing ids", () => {
@@ -96,4 +97,24 @@ test("stats count open and done tasks", () => {
 
 test("stats on an empty list", () => {
   assert.deepEqual(taskStats([]), { open: 0, done: 0 });
+});
+
+test("overdue finds open tasks whose due date has passed", () => {
+  const tasks = addTask(addTask([], "late", "2026-01-01"), "later", "2026-06-01");
+  assert.deepEqual(overdue(tasks, "2026-03-01").map((t) => t.id), [1]);
+});
+
+test("overdue excludes done tasks even if their due date has passed", () => {
+  const tasks = completeTask(addTask([], "late", "2026-01-01"), 1);
+  assert.deepEqual(overdue(tasks, "2026-03-01"), []);
+});
+
+test("overdue excludes tasks with no due date", () => {
+  const tasks = addTask([], "no due date");
+  assert.deepEqual(overdue(tasks, "2026-03-01"), []);
+});
+
+test("overdue excludes tasks due today or later", () => {
+  const tasks = addTask([], "due today", "2026-03-01");
+  assert.deepEqual(overdue(tasks, "2026-03-01"), []);
 });

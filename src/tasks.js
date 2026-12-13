@@ -48,3 +48,7 @@ export function taskStats(tasks) {
   const done = tasks.filter((t) => t.done).length;
   return { open: tasks.length - done, done };
 }
+
+export function overdue(tasks, today) {
+  return tasks.filter((t) => !t.done && t.due !== undefined && t.due < today);
+}
