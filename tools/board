@@ -1,0 +1,135 @@
+#!/bin/sh
+# Command-line access to the intent board, for people and for agents whose
+# harness has no hooks.
+#
+#   board list                      show everyone's current work
+#   board claim "what I am doing"   announce work (uncommitted files and unpushed commits are attached)
+#   board done                      remove your entries
+#   board join <board-url> <room>   write this checkout's .board.env (asks for the room token)
+
+# This copy is installed in one repository and works only there. It reads
+# its settings and the git state it reports from the repository that contains
+# this file, and refuses to run when called from anywhere else, so it can
+# never report on another folder of this machine. Settings come from that
+# repository's .board.env alone, not from the environment.
+self=$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)
+root=$(git -C "${self:-/nonexistent}" rev-parse --show-toplevel 2>/dev/null)
+here=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -z "$root" ] || [ "$root" != "$here" ]; then
+  echo "board: this copy belongs to ${root:-no repository} and only runs from inside it" >&2
+  exit 1
+fi
+
+# join: write this checkout's settings. The token is asked for without echo,
+# or taken from BOARD_TOKEN in the environment; it is never a command-line
+# argument, where it would end up in shell history.
+if [ "$1" = join ]; then
+  [ -n "$2" ] && [ -n "$3" ] || { echo "usage: board join <board-url> <room>" >&2; exit 1; }
+  case "$2" in http://* | https://*) ;; *) echo "board: the board URL must start with http:// or https://" >&2; exit 1 ;; esac
+  case "$3" in *[!A-Za-z0-9_-]*) echo "board: a room name may only contain letters, digits, - and _" >&2; exit 1 ;; esac
+  token=$BOARD_TOKEN
+  if [ -z "$token" ]; then
+    [ -t 0 ] || { echo "board: no terminal to ask for the token; set BOARD_TOKEN in the environment" >&2; exit 1; }
+    # Echo goes off before the prompt appears, so a token pasted the moment
+    # the prompt shows is not displayed, and comes back on even if interrupted.
+    trap 'stty echo; exit 130' INT TERM
+    stty -echo
+    printf 'Room token for %s (input is hidden): ' "$3" >&2
+    read -r token
+    stty echo
+    trap - INT TERM
+    printf '\n' >&2
+  fi
+  case "$token" in "" | *[!A-Za-z0-9_-]*) echo "board: that does not look like a room token" >&2; exit 1 ;; esac
+  # The token file must never be committed. The project's .gitignore normally
+  # covers it (bootstrap.sh adds the rule). If it does not, ignore the file
+  # for this clone only, in .git/info/exclude, which is not a tracked file, so
+  # joining never leaves a change to commit.
+  if ! git -C "$root" check-ignore -q .board.env; then
+    exclude=$(git -C "$root" rev-parse --git-path info/exclude)
+    case "$exclude" in /*) ;; *) exclude=$root/$exclude ;; esac
+    mkdir -p "$(dirname "$exclude")"
+    echo '.board.env' >> "$exclude"
+    git -C "$root" check-ignore -q .board.env || {
+      echo "board: could not make git ignore .board.env; add it to .gitignore and try again" >&2; exit 1; }
+    echo "board: .board.env was not ignored by this project; ignored it for this clone in .git/info/exclude" >&2
+  fi
+  (umask 077; printf 'BOARD_URL=%s\nBOARD_TOKEN=%s\nBOARD_ROOM=%s\n' "${2%/}" "$token" "$3" > "$root/.board.env")
+  unset BOARD_URL BOARD_TOKEN BOARD_ROOM BOARD_WHO token
+  . "$root/.board.env"
+  if curl --silent --fail --max-time 10 --output /dev/null \
+    --header "Authorization: Bearer $BOARD_TOKEN" "$BOARD_URL/r/$BOARD_ROOM/intents"; then
+    echo "board: joined room $BOARD_ROOM; settings written to .board.env"
+  else
+    echo "board: wrote .board.env, but the board did not accept it. Check the URL, room and token." >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+unset BOARD_URL BOARD_TOKEN BOARD_ROOM BOARD_WHO
+[ -f "$root/.board.env" ] && . "$root/.board.env"
+if [ -z "$BOARD_URL" ] || [ -z "$BOARD_TOKEN" ] || [ -z "$BOARD_ROOM" ]; then
+  echo "board: this checkout has not joined a board; run: tools/board join <board-url> <room>" >&2
+  exit 1
+fi
+who=${BOARD_WHO:-$(git -C "$root" config user.name 2>/dev/null)}
+who=${who:-$(id -un)}
+base_url="$BOARD_URL/r/$BOARD_ROOM"
+
+call() {
+  curl --silent --show-error --fail-with-body --max-time 10 \
+    --header "Authorization: Bearer $BOARD_TOKEN" \
+    --header "X-Board-Who: $who" "$@"
+}
+
+case "$1" in
+  list) call "$base_url/intents" ;;
+  claim)
+    [ -n "$2" ] || { echo "usage: board claim \"what I am doing\"" >&2; exit 1; }
+    # The board refuses a longer description. Say so here, so nobody believes
+    # a detailed description was posted when it was not.
+    length=$(printf '%s' "$2" | wc -m | tr -d ' ')
+    if [ "$length" -gt 400 ]; then
+      echo "board: the description is $length characters; the limit is 400. Nothing was posted. Shorten it and try again." >&2
+      exit 1
+    fi
+    # State of this checkout that teammates cannot see on the remote yet:
+    # uncommitted changes, commits that are not on the upstream tracking branch (hash,
+# subject and message body, separated by the ASCII record separator), the
+    # files those commits change, and where that tracking branch was at the last
+    # fetch (it may itself be behind the remote).
+    # An opaque id for this working copy, so the board keeps one git state per
+    # checkout however many sessions use it. It is a checksum of the path; the
+    # path itself is not sent.
+    checkout=$(printf '%s' "$root" | cksum | cut -d' ' -f1)
+    # Only changes to files git already tracks count as uncommitted work. Files
+    # git does not track are sent separately, for information: a stray temporary
+    # file cannot be told apart from a new source file, so it must not count.
+    files=$(git -C "$root" status --porcelain --untracked-files=no 2>/dev/null | cut -c4- | head -n 40 | tr -d '\r"')
+    untracked=$(git -C "$root" status --porcelain 2>/dev/null | sed -n 's/^?? //p' | head -n 10 | tr -d '\r"')
+    branch=$(git -C "$root" symbolic-ref --quiet --short HEAD 2>/dev/null)
+    upstream=$(git -C "$root" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null)
+    if [ -n "$upstream" ]; then
+      commits=$(git -C "$root" log --format='%x1e%h %s%n%b' -n 20 "$upstream..HEAD" 2>/dev/null | head -c 20000)
+      commit_files=$(git -C "$root" diff --name-only "$upstream...HEAD" 2>/dev/null | head -n 40)
+      base="$upstream $(git -C "$root" log -1 --format='%h %s' "$upstream" 2>/dev/null)"
+    else
+      # No upstream: report the commits that are on no remote branch at all.
+      commits=$(git -C "$root" log --format='%x1e%h %s%n%b' -n 20 HEAD --not --remotes 2>/dev/null | head -c 20000)
+      commit_files=$(git -C "$root" log --format= --name-only -n 20 HEAD --not --remotes 2>/dev/null | sort -u | head -n 40)
+      base="$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null) has no upstream branch"
+    fi
+    call --form-string "body=$2" \
+    --form-string "checkout=$checkout" \
+  --form-string "files=$files" \
+  --form-string "untracked=$untracked" \
+  --form-string "branch=$branch" \
+    --form-string "commits=$commits" \
+    --form-string "commit_files=$commit_files" \
+    --form-string "base=$base" \
+      "$base_url/claim"
+    ;;
+  done) call --request DELETE "$base_url/intents" ;;
+  *) echo "usage: board list | claim \"what I am doing\" | done | join <board-url> <room>" >&2; exit 1 ;;
+esac
